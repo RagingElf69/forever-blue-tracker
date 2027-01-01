@@ -1,0 +1,42 @@
+name: WoW Forever Blue Tracker
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: forever-blue-tracker
+  cancel-in-progress: false
+
+jobs:
+  check-blue-posts:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4
+
+      - name: Check BlueTracker
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: python tracker.py
+
+      - name: Save seen topics
+        run: |
+          git config user.name "BlueTracker Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add seen_topics.json
+          git diff --cached --quiet || git commit -m "Update seen topics"
+          git push
